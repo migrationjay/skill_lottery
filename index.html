@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>랜덤 번호 추첨기</title>
+    <style>
+        /* Google Fonts: Noto Sans KR 폰트를 불러옵니다. */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+        :root {
+            --background-color: #251f41; /* 다크 인디고 */
+            --text-color: #ffffff;
+            --accent-color: #8c52ff; /* 버튼 색상을 보라색으로 변경 */
+            --shadow-color: rgba(0, 0, 0, 0.35);
+            --font-main: 'Noto Sans KR', sans-serif;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: var(--font-main);
+            color: var(--text-color);
+            background-color: var(--background-color);
+            overflow: hidden; /* 스크롤바를 숨깁니다. */
+        }
+
+         body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background: url('bk.jpg') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            padding: 50px;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 글래스모피즘 효과 */
+        #setup-view, #result-view {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px 0 var(--shadow-color);
+            padding: 40px;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 25px;
+            font-weight: 900;
+            text-shadow: 0 0 20px var(--shadow-color);
+        }
+
+        .title-main {
+            font-size: 3.2rem;
+            font-weight: 900;
+            margin-bottom: 40px;
+            text-shadow: 0 0 25px var(--shadow-color);
+            color: var(--accent-color);
+        }
+
+        .input-group {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #last-number {
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+            width: 120px;
+            text-align: center;
+            font-family: var(--font-main);
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        #last-number::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        #last-number:focus {
+            outline: none;
+            box-shadow: 0 0 15px var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            background-color: var(--accent-color); /* 버튼 색상 변경 */
+            color: var(--text-color);
+            font-family: var(--font-main);
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            filter: brightness(1.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background-color: #888;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        #result-view {
+            display: none; /* 초기에는 숨깁니다. */
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        #number-display {
+            font-size: 15rem;
+            font-weight: 900;
+            line-height: 1;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 0 50px rgba(140, 82, 255, 0.8); /* 보라색 발광 효과 */
+            animation: fadeInScale 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        
+        .loader {
+            font-size: 5rem;
+            font-weight: 400;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+
+        /* 번호가 나타날 때의 애니메이션 */
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        /* 로딩 텍스트 애니메이션 */
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #drawn-info {
+            margin-top: 20px;
+            font-size: 1rem;
+            background-color: rgba(0,0,0,0.5);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        
+        .error-message {
+            color: var(--accent-color);
+            margin-top: 15px;
+            font-weight: 700;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="background"></div>
+
+    <div class="container">
+        <!-- 추가된 타이틀 -->
+        <div class="title-main">오늘의 주인공은?</div>
+
+        <div id="setup-view">
+            <h1>랜덤 번호 추첨기</h1>
+            <div class="input-group">
+                <input type="number" id="last-number" placeholder="마지막 번호" min="1">
+                <button id="start-btn">추첨하기</button>
+            </div>
+        </div>
+
+        <div id="result-view">
+            <div id="number-display"></div>
+            <button id="redraw-btn">다시 뽑기</button>
+            <div id="drawn-info"></div>
+        </div>
+    </div>
+
+    <!-- 로컬 오디오 파일을 효과음으로 설정합니다. -->
+    <audio id="fanfare" src="tada-fanfare-a-6313.mp3" preload="auto"></audio>
+
+    <!-- 폭죽 효과를 위한 canvas-confetti 라이브러리 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const setupView = document.getElementById('setup-view');
+            const resultView = document.getElementById('result-view');
+            const startBtn = document.getElementById('start-btn');
+            const redrawBtn = document.getElementById('redraw-btn');
+            const lastNumberInput = document.getElementById('last-number');
+            const numberDisplay = document.getElementById('number-display');
+            const drawnInfo = document.getElementById('drawn-info');
+            const fanfareSound = document.getElementById('fanfare');
+
+            let availableNumbers = [];
+            let maxNumber = 0;
+
+            function playFanfare() {
+                fanfareSound.currentTime = 0;
+                fanfareSound.play().catch(error => {
+                    console.error("오디오 재생 오류:", error);
+                });
+            }
+
+            function fireConfetti() {
+                const duration = 2 * 1000;
+                const animationEnd = Date.now() + duration;
+                const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+                function randomInRange(min, max) {
+                    return Math.random() * (max - min) + min;
+                }
+
+                const interval = setInterval(function() {
+                    const timeLeft = animationEnd - Date.now();
+                    if (timeLeft <= 0) {
+                        return clearInterval(interval);
+                    }
+                    const particleCount = 50 * (timeLeft / duration);
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+                }, 250);
+            }
+
+            function drawNumber() {
+                if (availableNumbers.length === 0) {
+                    numberDisplay.style.fontSize = '5rem';
+                    numberDisplay.textContent = '추첨 종료!';
+                    redrawBtn.style.display = 'none';
+                    drawnInfo.textContent = `모든 번호(1~${maxNumber})를 뽑았습니다.`;
+                    return;
+                }
+                
+                numberDisplay.innerHTML = '<div class="loader">추첨 중...</div>';
+                redrawBtn.disabled = true;
+
+                setTimeout(() => {
+                    const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+                    const winningNumber = availableNumbers[randomIndex];
+                    
+                    availableNumbers.splice(randomIndex, 1); 
+
+                    numberDisplay.style.fontSize = '15rem';
+                    numberDisplay.textContent = winningNumber;
+                    
+                    numberDisplay.classList.remove('fadeInScale');
+                    void numberDisplay.offsetWidth; 
+                    numberDisplay.classList.add('fadeInScale');
+
+                    playFanfare();
+                    fireConfetti();
+
+                    drawnInfo.textContent = `남은 번호: ${availableNumbers.length}개 / 총 ${maxNumber}개`;
+                    
+                    if (availableNumbers.length > 0) {
+                        redrawBtn.disabled = false;
+                    } else {
+                        setTimeout(() => {
+                            numberDisplay.style.fontSize = '5rem';
+                            numberDisplay.textContent = '추첨 종료!';
+                            redrawBtn.style.display = 'none';
+                            drawnInfo.textContent = `모든 번호(1~${maxNumber})를 뽑았습니다.`;
+                        }, 3000);
+                    }
+                }, 2000);
+            }
+
+            startBtn.addEventListener('click', () => {
+                maxNumber = parseInt(lastNumberInput.value, 10);
+
+                const existingError = setupView.querySelector('.error-message');
+                if (existingError) existingError.remove();
+
+                if (isNaN(maxNumber) || maxNumber < 1) {
+                    const errorMsg = document.createElement('p');
+                    errorMsg.textContent = '1 이상의 유효한 숫자를 입력해주세요.';
+                    errorMsg.className = 'error-message';
+                    setupView.appendChild(errorMsg);
+                    return;
+                }
+
+                availableNumbers = Array.from({ length: maxNumber }, (_, i) => i + 1);
+
+                setupView.style.display = 'none';
+                resultView.style.display = 'flex';
+                
+                drawNumber();
+            });
+
+            redrawBtn.addEventListener('click', drawNumber);
+        });
+    </script>
+</body>
+</html>
